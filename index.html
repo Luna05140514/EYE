@@ -101,6 +101,8 @@ input[type="number"]:focus { outline: none; }
 .brand span { color: var(--muted); font-size: .9rem; }
 .brand.wide { padding: 20px 12px; }
 .lklist { display: grid; gap: 12px; }
+.lksoon { opacity: .55; cursor: default; }
+.lksoon small { display: block; margin-top: 4px; font-size: .8rem; color: var(--muted); }
 .eyetabs { grid-template-columns: 1fr 1fr; }
 .eyep h2 { margin: 0 0 6px; }
 .eyep p { margin: 0 0 14px; font-size: 1rem; line-height: 1.75; }
@@ -493,6 +495,7 @@ pre#out { margin: 0; padding: 14px 16px; background: var(--bg); border-radius: 6
     <a class="brand wide" href="https://price-list.narwhallab.workers.dev/" target="_blank" rel="noopener"><b>鏡片價目表 ↗</b></a>
   </div>
 </main>
+
 
 
 <main class="sheet" id="thk" hidden>
@@ -911,7 +914,7 @@ pre#out { margin: 0; padding: 14px 16px; background: var(--bg); border-radius: 6
     $('eye').querySelector('header h1').textContent = pane ? pane.querySelector('h2').textContent : '眼科相關';
     body.hidden = k === null;
     document.querySelectorAll('.eyetopchips button').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.k === k)));
-    document.querySelectorAll('.eyep').forEach(p => {
+    document.querySelectorAll('#eye .eyep').forEach(p => {
       p.hidden = p.dataset.k !== k;
       p.querySelectorAll('.eyesubtabs .tab').forEach(x => x.setAttribute('aria-selected', String(x.dataset.v === 'i')));
       p.querySelectorAll('.eyev').forEach(v => v.hidden = v.dataset.v !== 'i');
@@ -936,7 +939,7 @@ pre#out { margin: 0; padding: 14px 16px; background: var(--bg); border-radius: 6
   document.querySelectorAll('.eyev[data-v="c"]').forEach(v => {
     const subs = [...v.querySelectorAll('.eyesub')];
     const list = document.createElement('div'); list.className = 'lklist eyelist';
-    const back = document.createElement('button'); back.type = 'button'; back.className = 'eyeback'; back.textContent = '← 分類列表';
+    const back = document.createElement('button'); back.type = 'button'; back.className = 'eyeback'; back.textContent = '← ' + (v.dataset.back || '分類列表');
     v.insertBefore(back, subs[0]); v.insertBefore(list, back);
     const chips = document.createElement('div'); chips.className = 'eyechips'; v.insertBefore(chips, subs[0]);
     // 比較表：欄=各分類，列=段落標題，由小卡內容產生
@@ -1025,13 +1028,13 @@ pre#out { margin: 0; padding: 14px 16px; background: var(--bg); border-radius: 6
     const cell = x => `<td class="v">${x ? fx(x.raw) : '—'}</td>`;
     const ftxt = fm ? `S + ${Math.round(fm[0] * 100)}% Add${fm[1] ? ' + ' + fm[1].toFixed(2) : ''}` : '未設定';
     $('hSum').innerHTML += `<table><thead><tr><th></th><th class="v">右眼 R</th><th class="v">左眼 L</th></tr></thead><tbody><tr class="sub"><th>上光度數</th>${cell(up1('r'))}${cell(up1('l'))}</tr><tr class="sub"><th>眼位上累進帶</th><td class="v">${upC}</td><td class="v">${upC}</td></tr><tr class="main"><th>眼位度數</th>${cell(calc1('r'))}${cell(calc1('l'))}</tr><tr class="sub"><th>眼位下方累進帶</th><td class="v">${dnC}</td><td class="v">${dnC}</td></tr></tbody></table>`;
-    // 極致閱讀：眼位上4mm = 原度 + 0.96、眼位度數 = 原度 + 0.69、累退值 8mm、下光度數 = 原度
+    // 極致閱讀：眼位上4mm = 近用度數 − 0.96、眼位度數 = 近用度數 − 0.69、累退值 8mm、下光度數 = 原度
     if (rd) {
       const nr = (k, a) => { const v = $('hy' + k).value; return v === '' ? null : { raw: HS[k] * Math.abs(parseFloat(v)) + a }; };
       $('hSum').innerHTML = $('hSum').innerHTML.replace(/<table>[\s\S]*<\/table>/, '')
         + `<table><thead><tr><th></th><th class="v">右眼 R</th><th class="v">左眼 L</th></tr></thead><tbody>`
-        + `<tr class="sub"><th>眼位上4mm</th>${cell(nr('r', 0.96))}${cell(nr('l', 0.96))}</tr>`
-        + `<tr class="main"><th>眼位度數</th>${cell(nr('r', 0.69))}${cell(nr('l', 0.69))}</tr>`
+        + `<tr class="sub"><th>眼位上4mm</th>${cell(nr('r', -0.96))}${cell(nr('l', -0.96))}</tr>`
+        + `<tr class="main"><th>眼位度數</th>${cell(nr('r', -0.69))}${cell(nr('l', -0.69))}</tr>`
         + `<tr class="sub"><th>累退值</th><td class="v">8mm</td><td class="v">8mm</td></tr>`
         + `<tr class="sub"><th>下光度數</th>${cell(nr('r', 0))}${cell(nr('l', 0))}</tr></tbody></table>`;
     }
@@ -1381,11 +1384,13 @@ pre#out { margin: 0; padding: 14px 16px; background: var(--bg); border-radius: 6
 </script>
 
 
+
+
 <footer class="credit">由 TONY 驗光師 設計開發</footer>
 <button type="button" class="updbar" id="updBar" hidden>有新版本，點這裡更新</button>
 <script>
 (() => {
-  const APP_BUILD = '1794730060';
+  const APP_BUILD = '1794808471';
   const hard = async () => {
     if (!APP_BUILD) { location.reload(); return; }
     try { if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (e) {}
