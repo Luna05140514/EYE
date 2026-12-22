@@ -714,12 +714,13 @@ function qcTable(es){const FC="短中長",po=[...new Set(es.map(e=>e.p))],isM=es
   if(hasF&&hasC)return [0,1,2].filter(f=>es.some(e=>e.f===f)).map(f=>`<div class="qcgt">${FC[f]}焦</div>`+qcGrid(es.filter(e=>e.f===f).map(e=>({...e,r:[e.p,e.a].filter(Boolean).join(" ")})))).join("");
   if(hasF)return qcGrid(es.map(e=>({...e,r:[e.p,e.a].filter(Boolean).join(" "),c:e.f>=0?FC[e.f]+"焦":e.c})));
   return qcGrid(es.map(e=>({...e,r:[e.p,e.a].filter(Boolean).join(" ")})))}
+const hyP=r=>v(r,"品牌")==="HOYA"&&/新精采2代／/.test(v(r,"片種"))&&!/新精采/.test(v(r,"快速碼"))?"新精采2":"",mLab=a=>a.length&&a.every(e=>e.p==="鏡面炫彩")?"鏡面炫彩快速碼":"水銀快速碼";
 function qcHtml(r){if(qcHtml.gen!==renderGen){QCP=[];qcHtml.gen=renderGen}const q=chF(v(r,"快速碼")),ml=v(r,"水銀快速碼").split("\n").filter(Boolean);
-  const es=qcParse(q,""),ms=[];ml.forEach(l=>{const i=l.indexOf("：");if(i>0)ms.push(...qcParse(chF(l.slice(i+1)),l.slice(0,i)))});
+  const es=qcParse(q,hyP(r)),ms=[];ml.forEach(l=>{const i=l.indexOf("：");if(i>0)ms.push(...qcParse(chF(l.slice(i+1)),l.slice(0,i)))});
   if(!es.length&&!ms.length)return "";const hit=state.qc||"",has=a=>hit&&a.some(e=>e.q.startsWith(hit));let h="";
   const btn=(lab,a)=>{QCP.push({t:lab,h:qcTable(a)});const m=hit&&a.find(e=>e.q.startsWith(hit));return `<button type="button" class="qzbtn" data-qcp="${QCP.length-1}">${lab}（${a.length}）</button>`+(m?`<span class="qzhit">${esc([m.r,m.c].filter(Boolean).join(" "))} ${m.q}</span>`:"")};
   if(es.length===1)h=`<span class="qzqc">快速碼 ${es[0].q}</span>`;else if(es.length)h=btn("快速碼",es);
-  if(ms.length)h+=btn("水銀快速碼",ms);
+  if(ms.length)h+=btn(mLab(ms),ms);
   return h}
 function pstar(ks){const on=ks.length&&ks.every(k=>favs.has(k));return `<span class="pst${on?" on":""}">${on?"★":"☆"}</span>`}
 function canFav(){return favMode||!!(state["系列"]&&state["折射率"])}
@@ -833,7 +834,7 @@ function render(){renderGen++;$("app").dataset.brand=favMode?"FAV":brand;
   if(favMode){const fl=(multi?allRows:rows).filter(r=>favs.has(fkey(r)));if(!fl.length){$("out").innerHTML=`<div class="empty"><strong>我的最愛還是空的</strong>篩選好後，在結果表格點「價格」那格，就會加到這裡。</div>`;$("qcShow").hidden=true;return;}}
   const list=favMode?rows.filter(r=>favs.has(fkey(r))):rows.filter(r=>match(r));
   const one=!state.qc&&!favMode&&list.length===1?list[0]:null;
-  $("qcShow").hidden=!one; if(one){if(qcHtml.gen!==renderGen){QCP=[];qcHtml.gen=renderGen}const qe=qcParse(chF(v(one,"快速碼")),""),qm=[];v(one,"水銀快速碼").split("\n").forEach(l=>{const i=l.indexOf("：");if(i>0)qm.push(...qcParse(chF(l.slice(i+1)),l.slice(0,i)))});const qb=(lab,a)=>{QCP.push({t:lab,h:qcTable(a)});return `<button type="button" class="qzbtn" data-qcp="${QCP.length-1}">${lab}（${a.length}）</button>`};$("qcShow").innerHTML=(qe.length>1?`<div>${qb("快速碼",qe)}</div>`:`<div>快速碼 <b>${qe.length?qe[0].q:(esc(v(one,"快速碼"))||"—")}</b></div>`)+(qm.length?`<div>${qb("水銀快速碼",qm)}</div>`:"")+(!/^(NION|NEOS)$/.test(brand)?"":`<div class="pr">活動碼 <b>${esc(v(one,"活動碼"))||"—"}</b></div>`)}
+  $("qcShow").hidden=!one; if(one){if(qcHtml.gen!==renderGen){QCP=[];qcHtml.gen=renderGen}const qe=qcParse(chF(v(one,"快速碼")),hyP(one)),qm=[];v(one,"水銀快速碼").split("\n").forEach(l=>{const i=l.indexOf("：");if(i>0)qm.push(...qcParse(chF(l.slice(i+1)),l.slice(0,i)))});const qb=(lab,a)=>{QCP.push({t:lab,h:qcTable(a)});return `<button type="button" class="qzbtn" data-qcp="${QCP.length-1}">${lab}（${a.length}）</button>`};$("qcShow").innerHTML=(qe.length>1?`<div>${qb("快速碼",qe)}</div>`:`<div>快速碼 <b>${qe.length?qe[0].q:(esc(v(one,"快速碼"))||"—")}</b></div>`)+(qm.length?`<div>${qb(mLab(qm),qm)}</div>`:"")+(!/^(NION|NEOS)$/.test(brand)?"":`<div class="pr">活動碼 <b>${esc(v(one,"活動碼"))||"—"}</b></div>`)}
   const missing=state.mf?(!rows.some(r=>v(r,"多焦類型")===state.mf)&&state.mf):(state.type&&!rows.some(r=>v(r,"單焦/多焦")===state.type)&&state.type);
   if(missing){$("out").innerHTML=`<div class="empty"><strong>目前還沒有${esc(missing)}的價目資料</strong>把價目本${esc(missing)}那幾頁拍照傳過來，加入後這裡就會顯示。</div>`;return;}
   if(!list.length){$("out").innerHTML=`<div class="empty"><strong>沒有符合的鏡片</strong>試著放寬一個條件。</div>`;return;}
